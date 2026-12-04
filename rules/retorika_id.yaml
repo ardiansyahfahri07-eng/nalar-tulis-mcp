@@ -1,0 +1,50 @@
+versi_aturan: '0.1.0'
+# Kamus awal konservatif; angka ritme/overlap adalah kandidat untuk kalibrasi manusia Fase 11.
+stopwords: [dan, atau, yang, di, ke, dari, dengan, untuk, pada, dalam, adalah, ini, itu, sebagai, oleh, bahwa, juga, serta, suatu, telah, akan, lebih, tidak]
+hedging: [cenderung, umumnya, berpotensi, mungkin, relatif, diduga, tampaknya]
+penanda_kondisi: [jika, ketika, apabila, pada, dalam, bagi, untuk populasi, dalam kondisi, selama]
+pola_kondisi_substantif:
+  - '\b(?:pada|dalam|bagi)\s+(?:sampel|populasi|peserta|atlet|kelompok|protokol|periode|studi|kondisi)\b'
+  - '\b(?:jika|ketika|apabila)\s+\w+(?:\s+\w+){1,8}'
+kondisi_kosong: [dalam hal ini, pada dasarnya, pada umumnya, dalam konteks ini]
+transisi_formal: [selain itu, di sisi lain, oleh karena itu, dengan demikian, namun demikian, sebaliknya]
+pola_calque:
+  - {kode: TRANSLATIONESE_FORMULA, regex: '\bpenting untuk dicatat(?: bahwa)?\b'}
+  - {kode: TRANSLATIONESE_FORMULA, regex: '\bperlu digarisbawahi(?: bahwa)?\b'}
+  - {kode: TRANSLATIONESE_FORMULA, regex: '^di era\s+\w+'}
+  - {kode: TRANSLATIONESE_FORMULA, regex: '\bsecara keseluruhan\b'}
+  - {kode: CALQUE_CONNECTOR, regex: '\bdi mana\b', pengecualian: 'lokatif'}
+  - {kode: CALQUE_CONNECTOR, regex: '\byang mana\b', pengecualian: 'pertanyaan'}
+  - {kode: TRANSLATIONESE_FORMULA, regex: '\bbukan hanya\b.{1,120}\bmelainkan juga\b'}
+  - {kode: TRANSLATIONESE_FORMULA, regex: '\bdilakukan pelaksanaan\b'}
+pengecualian_lokatif: [lokasi, tempat, wilayah, ruang, kota, daerah, arena]
+kata_kausal: [menyebabkan, mengakibatkan, menentukan, memicu, menghasilkan peningkatan karena]
+kata_perubahan: [meningkatkan, menurunkan, mengubah]
+kata_asosiasi: [berhubungan dengan, berkorelasi dengan, diasosiasikan dengan]
+kata_prediktif: [memprediksi, meramalkan]
+klaim_universal: [selalu, pasti, semua, memastikan, membuktikan secara mutlak]
+singkatan_akademik: ['et al.', 'dkk.', 'dll.', 'dsb.', 'hal.', 'pp.', 'vol.', 'no.', 'fig.', 'tab.', 'dr.', 'prof.', 'vs.']
+pola_perlindungan:
+  doi: '\b10\.\d{4,9}/[^\s;)]+'
+  url: 'https?://[^\s)]+'
+  desimal: '\b\d+\.\d+\b'
+  inisial: '\b[A-Z]\.'
+  sitasi_parentetik: '\([^)]*(?:et al\.|dkk\.|\b\d{4}\b)[^)]*\)'
+  sitasi_naratif: '\b[A-Z][\w-]+\s+(?:et al\.|dkk\.)\s*\(\d{4}\)'
+istilah_teknis: [hypertrophy, exertion, interoception, adherence, VO2max, RPE, 1RM, DOMS, MAIA-2, BP, HR, BMI, terapi, massa, beban, latihan]
+pengecualian_stemming: [terapi, massa, beban, latihan, penelitian, pengaruh, kesehatan, intervensi]
+frasa_teknis_umum: [massa otot, latihan beban, kapasitas aerobik, detak jantung, tingkat aktivitas fisik]
+ambang:
+  minimal_kalimat_ritme: 3
+  paragraf_pendek_kata: 35
+  paragraf_panjang_kata: 150
+  ritme_simpangan_rendah: 2.0
+  ritme_simpangan_tinggi: 18.0
+  ritme_rentang_tinggi: 45
+  transisi_formal_per_paragraf: 1
+  em_dash_per_paragraf: 1
+  maksimal_kata_draf: 10000
+  maksimal_proposisi: 200
+  maksimal_karakter_fakta: 500
+  overlap_tiga_gram: 0.6
+  maksimal_kutipan_lokal: 160
