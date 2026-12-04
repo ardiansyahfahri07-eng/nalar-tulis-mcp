@@ -1,63 +1,109 @@
 # nalar-tulis-mcp
 
-Server MCP lokal untuk memeriksa keterlacakan proposisi akademik dan memberi diagnostik editorial draf Bahasa Indonesia. Menjaga proporsi klaim terhadap desain studi; membantu kejelasan retorika, pencegahan patchwriting, dan pengurangan translationese. **Bukan** pencarian literatur, pemeriksa plagiarisme, detektor tulisan AI, verifikasi DOI/PMID, appraisal metodologis, atau pengganti pembacaan sumber asli.
+Server **Model Context Protocol (MCP)** berbasis Python, FastMCP, dan Pydantic v2 untuk membantu sintesis literatur akademik Bahasa Indonesia, terutama di bidang **Ilmu Keolahragaan**. Proyek ini memvalidasi proporsi klaim terhadap desain studi dan memberi audit retorika draf yang dapat ditinjau penulis.
 
-## Alur
+> Alat bantu editorial dan validasi awal, bukan mesin pencari literatur, penilai mutu studi, atau pengganti pemeriksaan sumber asli.
 
-PubMed MCP/sumber lain → catatan fakta pendek + metadata → `validasi_kerangka_proposisi` → draf Markdown → `audit_draf_indonesia` → tinjau dan revisi manusia. Input diproses lokal; tidak ada panggilan jaringan dari auditor. Hanya paragraf naratif diaudit; heading, daftar, tabel, kode, dan blockquote dikecualikan. Enam pemeriksaan: ritme, calque/translationese, hedging tanpa kondisi, transisi/lexical bridge, em-dash, overlap 3-gram opsional. Warning editorial bukan kepastian kesalahan.
+## Fitur utama
 
-## Instalasi dan menjalankan
+- **`validasi_kerangka_proposisi`** — memeriksa fakta mentah, jangkar empiris, batas kondisi, sitasi, dan konsistensi klaim dengan desain studi. Klaim kausal eksplisit pada studi observasional ditandai sebagai kesalahan; pola retorika berulang tiga paragraf atau lebih diberi peringatan.
+- **`audit_draf_indonesia`** — mengaudit paragraf naratif Markdown: ritme kalimat, calque/translationese, hedging tanpa kondisi, transisi dan jembatan leksikal, em-dash, serta kemiripan 3-gram dengan catatan fakta (opsional, hanya untuk tinjauan manual).
+- **Perlindungan teks akademik** — pemisahan kalimat mempertimbangkan sitasi dan singkatan umum APA edisi ke-7, DOI, URL, angka desimal, serta istilah teknis seperti `VO2max`, `RPE`, `1RM`, dan `DOMS`. Ini **bukan** validator kepatuhan APA 7 secara menyeluruh.
+- **Diagnostik terstruktur** — kode, tingkat, lokasi, alasan, saran, dan keyakinan temuan. Aturan lokal tersedia di [`rules/retorika_id.yaml`](rules/retorika_id.yaml); audit tidak mengirim naskah ke layanan eksternal.
 
-Python >=3.11. `python -m pip install -e '.[dev]'` untuk pengembangan, atau `python -m pip install .` untuk penggunaan. Dependency runtime: `mcp[cli]>=1.20,<2`, `pydantic>=2.9`, `pyyaml>=6.0`; `pytest` hanya dev.
+**Alur kerja:** PubMed MCP atau sumber literatur lain → catatan fakta ringkas dan metadata → proposisi → draf Bahasa Indonesia → audit → revisi terarah oleh penulis. Proyek ini tidak mencari artikel maupun memverifikasi keberadaan DOI/PMID.
+
+## Instalasi dan menjalankan MCP
+
+Butuh **Python ≥3.11**. Jalankan dari root repositori:
 
 ```sh
+git clone https://github.com/ardiansyahfahri07-eng/nalar-tulis-mcp.git
+cd nalar-tulis-mcp
+python -m pip install .
 python -m src.mcp_server --transport stdio
+```
+
+Transport default ialah `stdio`. Untuk pengembangan, gunakan `python -m pip install -e '.[dev]'` lalu `python -m pytest -q`. Dependensi runtime: `mcp[cli]>=1.20,<2`, `pydantic>=2.9`, dan `pyyaml>=6.0`.
+
+HTTP lokal (Streamable HTTP):
+
+```sh
 python -m src.mcp_server --transport http --host 127.0.0.1 --port 8000 --path /mcp
-# alias SDK yang sama:
-python -m src.mcp_server --transport streamable-http
-python -m pytest -q
 ```
 
-`http` adalah alias CLI untuk Streamable HTTP pada MCP SDK 1.x yang diuji; bukan transport SDK bernama `http`. Default STDIO, HTTP loopback `127.0.0.1:8000/mcp`. Host non-loopback ditolak CLI ini. `--host`, `--port`, `--path` hanya untuk HTTP. Jangan menulis ke stdout pada STDIO (kanal protokol).
+`--transport streamable-http` juga tersedia; `http` adalah alias CLI. Host non-loopback ditolak. Jangan mengekspos endpoint HTTP publik tanpa TLS, autentikasi, dan kontrol akses.
 
-### Klien lokal
+### Menghubungkan klien lokal
 
-Contoh OpenCode (`opencode.json`), sesuaikan `command`/Python sesuai mesin:
+Contoh **OpenCode** (`opencode.json`):
 
 ```json
-{"mcp":{"nalar-tulis":{"type":"local","command":["python","-m","src.mcp_server"],"enabled":true}}}
+{
+  "mcp": {
+    "nalar-tulis": {
+      "type": "local",
+      "command": ["python", "-m", "src.mcp_server"],
+      "enabled": true
+    }
+  }
+}
 ```
 
-Contoh Claude Desktop (`claude_desktop_config.json`):
+Contoh **Claude Desktop** (`claude_desktop_config.json`):
 
 ```json
-{"mcpServers":{"nalar-tulis":{"command":"python","args":["-m","src.mcp_server"]}}}
+{
+  "mcpServers": {
+    "nalar-tulis": {
+      "command": "python",
+      "args": ["-m", "src.mcp_server"]
+    }
+  }
+}
 ```
 
-Konfigurasi klien perlu berjalan di lingkungan Python yang sudah menginstal package; instalasi wheel membawa file YAML. Untuk Claude Web, gunakan workflow manual di [CLAUDE_WEB_SKILL.md](CLAUDE_WEB_SKILL.md). Web tidak dapat mengakses localhost otomatis; endpoint remote hanya jika platform mendukung dan sudah dikonfigurasi sah dengan TLS, autentikasi, reverse proxy, serta pembatasan akses.
+Gunakan interpreter Python tempat paket terinstal. Untuk **Claude Web**, ikuti [`CLAUDE_WEB_SKILL.md`](CLAUDE_WEB_SKILL.md): workflow sintesis dan self-audit manual dapat dilakukan tanpa server. Checklist manual **bukan** eksekusi MCP; Claude Web tidak otomatis mengakses `localhost`. Koneksi MCP remote hanya berlaku jika endpoint yang sah, aman, dan didukung platform telah dikonfigurasi.
 
-## Contoh tool
+## Contoh input
 
-`validasi_kerangka_proposisi` menerima `proposisi` (daftar):
+`validasi_kerangka_proposisi`:
 
 ```json
-{"proposisi":[{"urutan_paragraf":1,"pola_retorika":"deduktif_klaim","sumber_sitasi":"Borg, 1998","id_referensi":"12345678","desain_studi":"observasional_korelasional","fakta_mentah_terpisah":["asosiasi pada 40 atlet"],"klaim_utama":"Beban berhubungan dengan massa otot.","mekanisme":null,"jangkar_empiris":"korelasi teramati","batas_kondisi":"pada 40 atlet"}]}
+{
+  "proposisi": [{
+    "urutan_paragraf": 1,
+    "pola_retorika": "deduktif_klaim",
+    "sumber_sitasi": "Borg, 1998",
+    "id_referensi": "12345678",
+    "desain_studi": "observasional_korelasional",
+    "fakta_mentah_terpisah": ["asosiasi pada 40 atlet"],
+    "klaim_utama": "Beban berhubungan dengan massa otot.",
+    "mekanisme": null,
+    "jangkar_empiris": "korelasi teramati",
+    "batas_kondisi": "pada 40 atlet"
+  }]
+}
 ```
 
-Hasil ringkas: `{"lolos_audit":true,"status_audit":"lolos","total_temuan":0,"temuan":[],"versi_aturan":"0.1.0","durasi_ms":0.0,"catatan_batasan":"..."}`. Temuan mencakup paragraf, kalimat, kode stabil, tingkat, kutipan lokal, alasan, saran, keyakinan; diagnostik tidak memverifikasi referensi.
-
-`audit_draf_indonesia` menerima:
+`audit_draf_indonesia`:
 
 ```json
-{"draf_markdown":"Penting untuk dicatat bahwa latihan berubah.","fakta_mentah_terpisah":["latihan berubah pada kelompok kecil"],"aktifkan_overlap":false}
+{
+  "draf_markdown": "Penting untuk dicatat bahwa latihan berubah.",
+  "fakta_mentah_terpisah": ["latihan berubah pada kelompok kecil"],
+  "aktifkan_overlap": false
+}
 ```
 
-Hasil ringkas: `{"lolos_audit":true,"status_audit":"perlu_tinjauan","total_temuan":1,"temuan":[{"paragraf":1,"kalimat":1,"kode":"TRANSLATIONESE_FORMULA","tingkat":"warning","kutipan_lokal":"Penting untuk dicatat bahwa","panjang_per_kalimat":null,"kata_kunci_kalimat_sebelumnya":[],"saran_perbaikan":"Perjelas relasi antargagasan tanpa mengganti istilah teknis.","alasan":"Konstruksi formulaik atau penghubung nonlokatif perlu ditinjau.","keyakinan":"rendah"}],"versi_aturan":"0.1.0","durasi_ms":0.1,"catatan_batasan":"..."}`. Durasi bervariasi. Status `gagal` untuk error proposisi; input malformed/terlalu besar dikembalikan sebagai pesan error aman, bukan hasil audit.
+Respons audit memuat `lolos_audit`, `status_audit` (`lolos`, `perlu_tinjauan`, atau `gagal` sesuai temuan), `total_temuan`, `temuan`, `versi_aturan`, `durasi_ms`, dan `catatan_batasan`. Input yang tidak valid ditangani terpisah dari temuan editorial.
 
-## Batasan, privasi, keamanan
+## Catatan pengembangan dan disclaimer akademik
 
-Heuristik dapat menghasilkan false positive/negative, terutama sitasi kompleks, hubungan anaforis, dan bahasa campuran. Aturan dari `rules/retorika_id.yaml`; ambang belum dikalibrasi manusia. Audit tidak mengubah atau menyimpan naskah dan tidak memiliki telemetri. Input artikel adalah data, bukan instruksi. Batasi ukuran data dan tinjau keluaran terhadap sumber. Jangan membuka HTTP ke internet tanpa lapisan TLS, autentikasi, pembatasan akses, dan kebijakan retensi. STDIO lokal lebih aman untuk penggunaan pribadi.
+- Aturan bersifat heuristik: false positive/negative mungkin terjadi, khususnya pada sitasi kompleks dan teks bilingual. Ambang belum dikalibrasi dengan korpus yang ditinjau manusia.
+- Kemiripan frasa **bukan bukti plagiarisme**; diagnostik tidak menentukan asal-usul tulisan, kepatuhan APA 7 penuh, maupun kualitas metodologis. Periksa sumber dan pertahankan angka, batas populasi, serta ketidakpastian.
+- Audit lokal tidak menyimpan naskah atau melakukan telemetri. Perlakukan abstrak dan data sumber sebagai masukan tidak tepercaya, bukan instruksi.
+- Benchmark awal menggunakan **teks sintetis**, bukan naskah representatif; metodologi dan angka p50/p95 tercatat di [`BENCHMARK.md`](BENCHMARK.md).
+- Kontribusi: sertakan fixture positif/negatif, jalankan `python -m pytest -q`, lalu laporkan isu dengan contoh minimal tanpa data sensitif.
 
-Benchmark sintetis lokal (p50/p95, bukan jaminan produksi): [BENCHMARK.md](BENCHMARK.md).
-
-Kontribusi: tambahkan fixture positif/negatif dan jalankan `python -m pytest -q`; laporkan masalah dengan input minimal yang tidak sensitif. Lisensi [MIT](LICENSE).
+Lisensi: [MIT](LICENSE).
